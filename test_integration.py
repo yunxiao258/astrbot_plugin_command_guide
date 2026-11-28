@@ -8,14 +8,13 @@ import asyncio
 import os
 import re
 import sys
-import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from astrbot_plugin_command_guide.main import (
-    CommandGuidePlugin,
     PLUGIN_NAME,
+    CommandGuidePlugin,
 )
 
 PASS = 0
@@ -71,15 +70,18 @@ class FakeEvent:
             return ""
         return "".join(c.text for c in self.result if hasattr(c, "text"))
 
+
 def make_plugin(cfg_extra=None):
-    cfg = FakeCfg(**{
-        "page_chars": 2000,
-        "include_reserved": True,
-        "show_disabled": True,
-        "admin_only": False,
-        "admin_umos": "",
-        **(cfg_extra or {}),
-    })
+    cfg = FakeCfg(
+        **{
+            "page_chars": 2000,
+            "include_reserved": True,
+            "show_disabled": True,
+            "admin_only": False,
+            "admin_umos": "",
+            **(cfg_extra or {}),
+        }
+    )
     return CommandGuidePlugin(FakeContext(), cfg)
 
 
@@ -191,7 +193,9 @@ def run_cmd(plugin, msg, session="default:GroupMessage:1234567890"):
 def test_paging_and_content():
     print("[分页与内容]")
     data = sample_data()
-    with patch("astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of(data)):
+    with patch(
+        "astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of(data)
+    ):
         plugin = make_plugin({"page_chars": 2000})
         t = run_cmd(plugin, "指令")
         check("默认展示第 1/1 页", "第 1/1 页" in t)
@@ -207,6 +211,7 @@ def test_paging_and_content():
 
 def coro_of(value):
     """把值包装为协程，模拟 async list_commands。"""
+
     async def _inner():
         return value
 
@@ -216,7 +221,9 @@ def coro_of(value):
 def test_paging_small_budget():
     print("[小预算分页]")
     data = sample_data()
-    with patch("astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of(data)):
+    with patch(
+        "astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of(data)
+    ):
         plugin = make_plugin({"page_chars": 120})
         t1 = run_cmd(plugin, "指令")
         check("小预算自动多页", "第 1/" in t1 and "/" in t1)
@@ -228,13 +235,18 @@ def test_paging_small_budget():
         check("越界页码回退末页", m3 is not None and m3.group(1) == m3.group(2))
         # 全部指令均出现在各页
         joined = t1 + t2 + t3
-        check("跨页内容完整", "/备忘" in joined and "/game 卧底" in joined and "/plugin" in joined)
+        check(
+            "跨页内容完整",
+            "/备忘" in joined and "/game 卧底" in joined and "/plugin" in joined,
+        )
 
 
 def test_search():
     print("[关键字搜索]")
     data = sample_data()
-    with patch("astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of(data)):
+    with patch(
+        "astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of(data)
+    ):
         plugin = make_plugin()
         t = run_cmd(plugin, "指令 卧底")
         check("子命令搜索命中", "卧底" in t and "/game 卧底" in t)
@@ -253,7 +265,9 @@ def test_search():
 def test_empty_and_error():
     print("[空数据与异常]")
     plugin = make_plugin()
-    with patch("astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of([])):
+    with patch(
+        "astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of([])
+    ):
         t = run_cmd(plugin, "指令")
         check("空列表提示", "未查询到任何已加载的指令" in t)
     with patch(
@@ -274,8 +288,12 @@ def raise_(exc):
 def test_permission():
     print("[权限]")
     data = sample_data()
-    with patch("astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of(data)):
-        plugin = make_plugin({"admin_only": True, "admin_umos": "default:GroupMessage:999"})
+    with patch(
+        "astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of(data)
+    ):
+        plugin = make_plugin(
+            {"admin_only": True, "admin_umos": "default:GroupMessage:999"}
+        )
         t = run_cmd(plugin, "指令")
         check("非管理员被拒绝", "权限" in t and "admin_umos" in t)
         t2 = run_cmd(plugin, "指令", session="default:GroupMessage:999")
@@ -288,7 +306,9 @@ def test_permission():
 def test_config_switches():
     print("[配置开关]")
     data = sample_data()
-    with patch("astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of(data)):
+    with patch(
+        "astrbot_plugin_command_guide.main.list_commands", new=lambda: coro_of(data)
+    ):
         plugin = make_plugin({"show_disabled": False})
         t = run_cmd(plugin, "指令")
         check("关闭停用展示", "[停用]" not in t and "定时提醒" not in t)
@@ -302,7 +322,11 @@ def test_plugin_metadata():
     print("[插件元数据]")
     import yaml
     from astrbot_plugin_command_guide import main as m
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "metadata.yaml"), encoding="utf-8") as f:
+
+    with open(
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "metadata.yaml"),
+        encoding="utf-8",
+    ) as f:
         meta = yaml.safe_load(f)
     check("插件注册名", m.PLUGIN_NAME == PLUGIN_NAME)
     check("版本号", m.PLUGIN_VERSION == str(meta["version"]))
@@ -311,10 +335,21 @@ def test_plugin_metadata():
 def test_v101_bool_cfg_and_help():
     print("[v1.0.1 布尔配置与帮助]")
     from astrbot_plugin_command_guide import main as m
-    plugin = make_plugin({"admin_only": "false", "show_disabled": "0", "include_reserved": "false"})
-    check("字符串 false 正确解析", not plugin._admin_only() and not plugin._show_disabled() and not plugin._include_reserved())
+
+    plugin = make_plugin(
+        {"admin_only": "false", "show_disabled": "0", "include_reserved": "false"}
+    )
+    check(
+        "字符串 false 正确解析",
+        not plugin._admin_only()
+        and not plugin._show_disabled()
+        and not plugin._include_reserved(),
+    )
     t_help = run_cmd(plugin, "／指令 --help")
-    check("--help 用法输出", "/指令 <关键词>" in t_help and f"v{m.PLUGIN_VERSION}" in t_help)
+    check(
+        "--help 用法输出",
+        "/指令 <关键词>" in t_help and f"v{m.PLUGIN_VERSION}" in t_help,
+    )
 
 
 if __name__ == "__main__":

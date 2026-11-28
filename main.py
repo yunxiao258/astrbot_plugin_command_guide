@@ -10,9 +10,9 @@ from typing import Any
 
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.all import MessageEventResult
-from astrbot.api.event import filter, AstrMessageEvent
+from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.message_components import Plain
-from astrbot.api.star import Context, Star, register
+from astrbot.api.star import Context, Star
 from astrbot.core.star.command_management import list_commands
 
 # 插件元数据
@@ -24,7 +24,7 @@ try:
 except ImportError:
     from hub_bridge import HUB_PROTOCOL_VERSION
 
-PLUGIN_VERSION = "1.1.1"
+PLUGIN_VERSION = "1.1.2"
 
 _CMD_NAME = "指令"
 DEFAULT_PAGE_CHARS = 2000  # 每页最大字符数（QQ 等平台单条消息长度安全值）
@@ -206,7 +206,6 @@ def count_commands(groups: list[dict[str, Any]]) -> int:
     return total
 
 
-@register(PLUGIN_NAME, PLUGIN_AUTHOR, PLUGIN_DESC, PLUGIN_VERSION)
 class CommandGuidePlugin(Star):
     HUB_PROTOCOL_VERSION = HUB_PROTOCOL_VERSION
     """指令大全：查询所有已加载插件的指令、别名、权限与说明"""
@@ -291,7 +290,7 @@ class CommandGuidePlugin(Star):
             return self._reply(event, self._deny())
 
         raw_text = re.sub(r"^[\\/／]+", "", event.message_str.strip())
-        rest = raw_text[len(_CMD_NAME):].strip()
+        rest = raw_text[len(_CMD_NAME) :].strip()
         if rest in ("--help", "-h"):
             return self._reply(
                 event,
@@ -363,7 +362,10 @@ class CommandGuidePlugin(Star):
         return {
             "version": PLUGIN_VERSION,
             "status": "online",
-            "metrics": {"分页字数": self._page_chars(), "仅管理员": "是" if self._admin_only() else "否"},
+            "metrics": {
+                "分页字数": self._page_chars(),
+                "仅管理员": "是" if self._admin_only() else "否",
+            },
             "actions": ["list_all_commands"],
         }
 
