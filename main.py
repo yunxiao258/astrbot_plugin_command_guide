@@ -20,11 +20,11 @@ PLUGIN_NAME = "astrbot_plugin_command_guide"
 PLUGIN_AUTHOR = "云晓"
 PLUGIN_DESC = "指令大全：一键查询所有插件的指令、别名、权限与说明"
 try:
-    from .hub_bridge import HUB_PROTOCOL_VERSION, emit_hub_event
+    from .hub_bridge import HUB_PROTOCOL_VERSION
 except ImportError:
-    from hub_bridge import HUB_PROTOCOL_VERSION, emit_hub_event
+    from hub_bridge import HUB_PROTOCOL_VERSION
 
-PLUGIN_VERSION = "1.1.0"
+PLUGIN_VERSION = "1.1.1"
 
 _CMD_NAME = "指令"
 DEFAULT_PAGE_CHARS = 2000  # 每页最大字符数（QQ 等平台单条消息长度安全值）
